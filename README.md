@@ -1,24 +1,105 @@
-# README
+# Rails 7 API App with Devise & JWT Authentication
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+This project demonstrates a **Rails 7 API-only application** using **Devise** for authentication and **JWT** for secure token-based login.
 
-Things you may want to cover:
+---
 
-* Ruby version
+## 🛠️ Setup Instructions
 
-* System dependencies
+### 1. Create Rails API-only application
 
-* Configuration
+```bash
+rails new api-test --api -d postgresql
+cd api-test
+```
 
-* Database creation
+---
 
-* Database initialization
+### 2. Setup Gems
 
-* How to run the test suite
+Add to your `Gemfile`:
 
-* Services (job queues, cache servers, search engines, etc.)
+```ruby
+gem 'devise'
+gem 'devise-jwt'
+```
 
-* Deployment instructions
+Then install:
 
-* ...
+```bash
+bundle install
+```
+
+---
+
+### 3. Setup Devise
+
+1. Install Devise:
+
+```bash
+rails generate devise:install
+```
+
+2. Generate `User` model with Devise:
+
+```bash
+rails generate devise User
+rails db:migrate
+```
+
+3. Add JWT configuration in `config/initializers/devise.rb`:
+
+```ruby
+config.jwt do |jwt|
+  jwt.secret = Rails.application.credentials.devise_jwt_secret_key
+  jwt.dispatch_requests = [
+    ['POST', %r{^/users/sign_in$}]
+  ]
+  jwt.revocation_requests = [
+    ['DELETE', %r{^/users/sign_out$}]
+  ]
+  jwt.expiration_time = 1.day.to_i
+end
+```
+
+4. Update the `User` model for JWT:
+
+```ruby
+class User < ApplicationRecord
+  devise :database_authenticatable,
+         :registerable,
+         :recoverable,
+         :rememberable,
+         :validatable,
+         :jwt_authenticatable, jwt_revocation_strategy: JwtDenylist
+end
+```
+
+---
+
+### 4. Generate JWT Denylist (for token revocation)
+
+```bash
+rails generate migration CreateJwtDenylist
+rails db:migrate
+```
+
+---
+
+### 5. Test authentication
+
+* Register users via `POST /users`
+* Login via `POST /users/sign_in` and get JWT tokens
+* Logout via `DELETE /users/sign_out` to revoke tokens
+
+---
+
+### 6. Git setup (optional but recommended)
+
+```bash
+git init
+git config --global user.name "Ramit"
+git config --global user.email "your_email@example.com"
+git add .
+git commit -m "Setup Rails API app with Devise and JWT authentication"
+```
